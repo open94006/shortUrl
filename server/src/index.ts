@@ -1,24 +1,38 @@
 import express from 'express';
 import cors from 'cors';
+import { CORS_ORIGIN, PORT } from './config.js';
+import { checkConnection, pool } from './db.js';
+import { closeRedis, connectRedis } from './redis.js';
+import { runMigrations } from './migration.js';
+import { shortUrlRouter } from './shortUrl.routes.js';
 
 const app = express();
-const PORT = 5100;
 
-const corsOptions = {
-    origin: 'http://localhost:5175', // 預設前端的 port 為 5173
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true, // 允許攜帶 cookie
-};
-
-app.use(cors(corsOptions));
+app.use(
+    cors({
+        origin: CORS_ORIGIN,
+        methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+        allowedHeaders: ['Content-Type', 'Authorization'],
+        credentials: true, // 允許攜帶 cookie
+    }),
+);
 app.use(express.json());
+app.use(shortUrlRouter);
 
-app.post('/api/shortUrl', (req, res) => {
-    console.log(req.body);
-    res.json({ new_url: 'new_one' });
+// 先確保 DB 與 schema 就緒再開 port，避免請求打到還沒 migrate 的表
+await connectRedis();
+if (await checkConnection()) await runMigrations();
+
+const server = app.listen(PORT, () => {
+    console.info(`Server is running at http://localhost:${PORT}`);
+    console.info(`Process env is ${process.env.NODE_ENV}`);
 });
 
-app.listen(PORT, () => {
-    console.log(`Server is running at http://localhost:${PORT}`);
-});
+for (const sig of ['SIGTERM', 'SIGINT']) {
+    process.on(sig, () => {
+        server.close(async () => {
+            await Promise.all([closeRedis(), pool.end()]);
+            process.exit(0);
+        });
+    });
+}

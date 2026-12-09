@@ -1,64 +1,63 @@
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
-interface ShortUrlResponse {
-    new_url: string;
+const SERVER_URL = 'http://localhost:5100';
+
+// 成功回短網址全文；失敗丟出 server 給的錯誤訊息
+async function createShortUrl(url: string): Promise<string> {
+    const res = await fetch(`${SERVER_URL}/api/shortUrl`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+    });
+    const json: { new_url?: string; error?: string } = await res.json();
+    if (!res.ok || !json.new_url) throw new Error(json.error ?? '傳送網址失敗');
+    return `${SERVER_URL}/${json.new_url}`;
 }
 
-function UrlInput({ onChange }: { onChange: ({ url_string }: { url_string: string }) => void }) {
-    return (
-        <input
-            type="text"
-            onChange={(e) => {
-                const value = e.target.value;
-                onChange({ url_string: value });
-            }}
-        />
-    );
-}
-
-async function shortUrl({ url, setEvent }: { url: string; setEvent: (url: string) => void }) {
+async function copyText(text: string) {
     try {
-        const response = await fetch('http://localhost:5100/api/shortUrl', {
-            method: 'post',
-            body: JSON.stringify({ url }),
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
-
-        const json: ShortUrlResponse = await response.json();
-        setEvent(json.new_url);
-    } catch (error) {
-        alert('傳送網址失敗');
+        await navigator.clipboard.writeText(text);
+        alert('複製成功');
+    } catch (err) {
+        console.error('複製失敗：', err);
+        alert('複製失敗');
     }
 }
 
 function App() {
     const [url, setUrl] = useState('');
-    const [newUrl, setNewUrl] = useState('');
+    const [shortUrl, setShortUrl] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
+        e.preventDefault();
+        setLoading(true);
+        try {
+            setShortUrl(await createShortUrl(url));
+        } catch (err) {
+            alert(err instanceof Error ? err.message : '傳送網址失敗');
+        } finally {
+            setLoading(false);
+        }
+    }
 
     return (
         <div>
             <h1>短網址服務</h1>
-            <UrlInput
-                onChange={({ url_string }: { url_string: string }) => {
-                    setUrl(url_string);
-                }}
-            />
-            <button
-                type="button"
-                onClick={() =>
-                    shortUrl({
-                        url,
-                        setEvent: (url) => {
-                            setNewUrl(url);
-                        },
-                    })
-                }
-            >
-                送出
-            </button>
-            <h2>輸出結果：{newUrl}</h2>
+            <form onSubmit={handleSubmit}>
+                <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} />
+                <button type="submit" disabled={loading}>
+                    {loading ? '送出中…' : '送出'}
+                </button>
+            </form>
+            {shortUrl && (
+                <>
+                    <h2>輸出結果：{shortUrl}</h2>
+                    <button type="button" onClick={() => copyText(shortUrl)}>
+                        複製
+                    </button>
+                </>
+            )}
         </div>
     );
 }

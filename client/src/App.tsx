@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 
-const SERVER_URL = 'http://localhost:5100';
+const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? 'http://localhost:5100';
 
 // 成功回短網址全文；失敗丟出 server 給的錯誤訊息
 async function createShortUrl(url: string): Promise<string> {

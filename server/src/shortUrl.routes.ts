@@ -1,12 +1,33 @@
 import { Router } from 'express';
-import { createShortUrl, findTargetUrl } from './shortUrl.service.js';
+import { createShortUrl, findTargetUrl, parseSafeHttpUrl } from './shortUrl.service.js';
+import { redis, REDIS_PREFIX } from './redis.js';
 
 export const shortUrlRouter = Router();
 
+const EXPIRE_SEC = 60; // 過期秒數
+const RATE_LIMIT = 10; // 每分鐘每個 IP
+
 shortUrlRouter.post('/api/shortUrl', async (req, res) => {
+    const ip = req.ip;
+    if (ip) {
+        const key = `${REDIS_PREFIX}ip:${ip}`;
+        const [count] = await redis.multi().incr(key).expire(key, EXPIRE_SEC, 'NX').exec();
+        if (Number(count) > RATE_LIMIT) {
+            res.status(429).json({ error: '請求太頻繁，請稍後再試' });
+            return;
+        }
+    }
+
     const url = req.body?.url;
-    if (typeof url !== 'string' || !URL.canParse(url)) {
+    const parsedUrl = parseSafeHttpUrl(url);
+
+    if (!parsedUrl) {
         res.status(400).json({ error: 'url 格式錯誤' });
+        return;
+    }
+
+    if (parsedUrl.length >= 2048) {
+        res.status(400).json({ error: 'url 長度過長' });
         return;
     }
 

@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import { CORS_ORIGIN, PORT } from './config.js';
 import { checkConnection, pool } from './db.js';
 import { closeRedis, connectRedis } from './redis.js';
@@ -8,6 +9,7 @@ import { shortUrlRouter } from './shortUrl.routes.js';
 
 const app = express();
 
+app.use(helmet({ frameguard: { action: 'deny' } }));
 app.use(
     cors({
         origin: CORS_ORIGIN,

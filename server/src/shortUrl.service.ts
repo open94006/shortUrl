@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { db } from './db.js';
 import { ShortUrls } from './schema.js';
 import { makeCode } from './makeCode.js';
@@ -24,7 +24,7 @@ export async function findTargetUrl(code: string): Promise<string | null> {
     const [row] = await db
         .select({ targetUrl: ShortUrls.targetUrl })
         .from(ShortUrls)
-        .where(eq(ShortUrls.shortCode, code))
+        .where(and(eq(ShortUrls.shortCode, code), eq(ShortUrls.isActive, true), or(isNull(ShortUrls.expiresAt), gt(ShortUrls.expiresAt, sql`NOW()`))))
         .limit(1);
     return row?.targetUrl ?? null;
 }

@@ -1,5 +1,5 @@
-const localEnvKeys = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'CORS_ORIGIN'];
-const productionEnvKeys = ['UPSTASH_REDIS_DOMAIN', 'UPSTASH_REDIS_TOKEN', 'NEON_DB_URL'];
+const localEnvKeys = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'];
+const productionEnvKeys = ['UPSTASH_REDIS_DOMAIN', 'UPSTASH_REDIS_TOKEN', 'NEON_DB_URL', 'CORS_ORIGIN'];
 
 // 所有環境變數集中在這裡讀，其他檔案只 import config
 export const isProd = process.env.NODE_ENV === 'production';

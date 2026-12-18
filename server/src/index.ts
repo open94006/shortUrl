@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import { checkEnvKeys, CORS_ORIGIN, PORT } from './config.js';
+import { checkEnvKeys, CORS_ORIGIN, isProd, PORT } from './config.js';
 import { checkConnection, pool } from './db.js';
 import { closeRedis, connectRedis } from './redis.js';
 import { runMigrations } from './migration.js';
@@ -10,6 +10,7 @@ import { shortUrlRouter } from './shortUrl.routes.js';
 const app = express();
 
 checkEnvKeys();
+if (isProd) app.set('trust proxy', 1);
 
 app.use(helmet({ frameguard: { action: 'deny' } }));
 app.use(

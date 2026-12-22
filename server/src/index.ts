@@ -1,5 +1,5 @@
 import { checkEnvKeys, PORT } from './config.js';
-import { checkConnection, pool } from './db.js';
+import { pool } from './db.js';
 import { closeRedis, connectRedis } from './redis.js';
 import { runMigrations } from './migration.js';
 import app from './app.js';
@@ -8,7 +8,7 @@ checkEnvKeys();
 
 // 先確保 DB 與 schema 就緒再開 port，避免請求打到還沒 migrate 的表
 await connectRedis();
-if (await checkConnection()) await runMigrations();
+await runMigrations();
 
 const server = app.listen(PORT, () => {
     console.info(`Server is running at http://localhost:${PORT}`);

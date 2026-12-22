@@ -30,7 +30,7 @@ export async function runMigrations() {
         await migrate(db, { migrationsFolder: 'drizzle' }); // 相對於 cwd，dev 和 start 都在 server/ 下執行
         console.info('✅ migration 完成');
     } catch (error) {
-        console.error('❌ migration 失敗：', error instanceof Error ? error.message : error);
+        console.error('❌ migration 失敗：', error);
         process.exit(1);
     }
 }

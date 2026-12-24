@@ -29,4 +29,4 @@ export const localDb = {
 
 export const NEON_DB_URL = process.env.NEON_DB_URL;
 
-export const REDIS_URL = isProd ? `rediss://default:${process.env.UPSTASH_REDIS_TOKEN}@${process.env.UPSTASH_REDIS_DOMAIN}.upstash.io:6379` : 'redis://127.0.0.1:6379';
+export const REDIS_URL = isProd ? `rediss://default:${process.env.UPSTASH_REDIS_TOKEN}@${process.env.UPSTASH_REDIS_DOMAIN}.upstash.io:6379` : process.env.REDIS_URL || 'redis://127.0.0.1:6379';

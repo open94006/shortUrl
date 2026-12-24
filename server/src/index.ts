@@ -6,8 +6,11 @@ import app from './app.js';
 
 checkEnvKeys();
 
+connectRedis().catch((err) => {
+    console.error('[redis] 啟動錯誤:', err instanceof Error ? err.message : err);
+});
+
 // 先確保 DB 與 schema 就緒再開 port，避免請求打到還沒 migrate 的表
-await connectRedis();
 await runMigrations();
 
 const server = app.listen(PORT, () => {

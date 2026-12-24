@@ -6,6 +6,7 @@ export const REDIS_PREFIX = 'shortUrl:';
 
 export const redis = createClient({
     url: REDIS_URL,
+    disableOfflineQueue: true,
     socket: {
         // 斷線重連，最多三秒避免瘋狂重連
         reconnectStrategy: (retries) => Math.min(retries * 100, 3000),
